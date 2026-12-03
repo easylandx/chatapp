@@ -101,6 +101,9 @@ header.top .hright{justify-self:end;display:flex;gap:8px;align-items:center;flex
 .elx:hover{background:#a8dcf5;transform:translateY(-1px)}
 .elx:focus-visible{outline:2px solid var(--amber-d);outline-offset:3px}
 .lang{background:rgba(137,207,240,.08);border:1px solid var(--amber-d);color:var(--ink);padding:7px 16px;border-radius:999px;font:inherit;font-size:12px;letter-spacing:.02em;cursor:pointer;transition:.15s}
+.lang{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}
+.lang .fl{display:block;width:28px;height:19px;border-radius:3px;box-shadow:0 0 0 1px rgba(18,53,77,.28);opacity:.78;filter:saturate(.9);transition:.15s;object-fit:cover}
+.lang[data-cur="en"] .fl-en,.lang[data-cur="es"] .fl-es{opacity:1;filter:none;box-shadow:0 0 0 2px var(--accent-ink)}
 .lang:hover{background:rgba(137,207,240,.4);color:var(--ink);border-color:var(--accent-ink)}
 .logo{font-size:22px;letter-spacing:.04em;font-weight:700}
 .logo b{color:var(--accent-ink)}
@@ -292,6 +295,8 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
 .modal .mclose:hover{border-color:var(--dim)}
 .modal .mclose:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 .waiting .controls #avPauseBtn,.waiting .controls #shakeBtn{display:none}
+.controls .aiwait{display:none}
+.waiting .controls .aiwait{display:inline-block}
 /* Modo lectura: tras terminar la llamada o detener el Chat IA se queda solo el historial del chat */
 #reviewExit{display:none}
 .review .stagecol,.review .chatform,.review .invite{display:none!important}
@@ -354,7 +359,7 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
       <span class="ver" id="appVer" data-noi18n title="Version">v12</span>
       <div class="time hide" id="time" role="timer" aria-live="off">00:00</div>
     </div>
-    <button class="lang" id="langBtn" data-noi18n lang="en" type="button">English</button>
+    <button class="lang" id="langBtn" data-noi18n data-cur="en" type="button" aria-label="Cambiar a español" title="Español / English"><svg class="fl fl-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><clipPath id="flT"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><rect width="60" height="30" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#flT)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg><svg class="fl fl-es" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg></button>
     <div class="hright">
       <a class="elx" href="https://easylandx.github.io" target="_blank" rel="noopener" data-noi18n>EasyLandX</a>
       <button class="install hide" id="installBtn" type="button" data-es="Instalar app">Instalar app</button>
@@ -409,6 +414,7 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
       </div>
 
       <div class="controls">
+        <button class="ctl aiwait" id="aiCtlBtn" type="button" data-es="Chat con IA">Chat con IA</button>
         <button class="ctl" id="micBtn" aria-pressed="false">Micrófono activo</button>
         <button class="ctl" id="camBtn" aria-pressed="false">Cámara activa</button>
         <button class="ctl" id="benchBtn" type="button" aria-pressed="false" data-es="Modo Same-Bench">Modo Same-Bench</button>
@@ -795,8 +801,9 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
     document.querySelectorAll('[data-es]').forEach(el => { el.textContent = T(el.dataset.es); });
     renderDone(); updateWa(); voiceLabel(); wheelRes(); hsRender(); aiSpdUI(); sumRender();
     const b = $('#langBtn');
-    b.textContent = LANG === 'en' ? 'Espa\u00f1ol' : 'English';
-    b.lang = LANG === 'en' ? 'es' : 'en';
+    b.dataset.cur = LANG;
+    b.setAttribute('aria-label', LANG === 'en' ? 'Cambiar a espa\u00f1ol' : 'Switch to English');
+    b.setAttribute('lang', LANG === 'en' ? 'es' : 'en');
   }
   $('#langBtn').addEventListener('click', () => { LANG = LANG === 'en' ? 'es' : 'en'; applyLang(); });
 
@@ -1302,7 +1309,7 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
     $('#invite').classList.add('hide'); $('#simBtn').classList.add('hide');
     go('landing');
   }
-  $('#connectBtn').addEventListener('click', async () => {
+  async function doConnect(){
     closeNet(); clearInterval(S.timer); cancelAnimationFrame(S.raf);
     $('#simBtn').classList.add('hide'); $('#invite').classList.add('hide');
     $('#remoteVid').classList.add('hide'); $('#remote').classList.remove('hide');
@@ -1321,7 +1328,10 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
     if(JOIN){ setT($('#matchMsg'), 'Esperando a que la otra persona abra la sala…'); joinRoom(JOIN); return; }
     openRoom();
     findPartner();
-  });
+  }
+  $('#connectBtn').addEventListener('click', doConnect);
+  /* Botón adicional en la barra de controles de la pantalla de chat (solo mientras se espera a alguien) */
+  $('#aiCtlBtn').addEventListener('click', () => $('#simBtn').click());
   $('#simBtn').addEventListener('click', () => {
     clearTimeout(S.matchT); clearInterval(S.msgT); closeNet();
     $('#remoteVid').classList.add('hide'); $('#remote').classList.remove('hide');
@@ -2466,7 +2476,7 @@ h1 .appico{width:.95em;height:.95em;vertical-align:-.1em;margin-right:.22em}
 
   /* ---------- Analítica: eventos de uso (sin datos personales) ---------- */
   const track = (name, params) => { try{ if(window.gtag) window.gtag('event', name, params || {}); }catch(e){} };
-  const TRACK_IDS = { connectBtn:'connect_click', simBtn:'ai_chat_start', aiBtn:'ai_mode_toggle', aiSpdBtn:'ai_speed_toggle', aiStopBtn:'ai_chat_stop_resume',
+  const TRACK_IDS = { connectBtn:'connect_click', simBtn:'ai_chat_start', aiCtlBtn:'ai_chat_start_controls', aiBtn:'ai_mode_toggle', aiSpdBtn:'ai_speed_toggle', aiStopBtn:'ai_chat_stop_resume',
     copyLink:'invite_copy', waBtn:'invite_whatsapp', newLink:'invite_new_link', chatTxtBtn:'chat_export_txt', chatWaBtn:'chat_export_whatsapp',
     wheelBtn:'wheel_open', shakeBtn:'handshake_open', langBtn:'language_change', aboutBtn:'about_open', reviewExit:'review_exit', endBtn:'call_end_click' };
   document.addEventListener('click', e => {
