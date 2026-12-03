@@ -1,45 +1,29 @@
-/* ChatApp service worker: caches the app shell only.
-   Calls, matching and the AI chat always go to the network. */
-const CACHE = 'chatapp-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+/* ChatApp service worker: abre al instante y sin conexión (portada e iconos). */
+const VERSION = 'chatapp-v13';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png',
+  'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png', 'og-image.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
-
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return; // never touch PeerJS, AI or other cross-origin traffic
+  // Solo gestionamos nuestro propio origen y la librería PeerJS fijada; el resto (analítica, IA, señalización) va directo a la red.
+  const isPeer = url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/peerjs@');
+  if (url.origin !== location.origin && !isPeer) return;
 
-  // Pages: network first (always fresh), cached copy if offline
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put('./index.html', copy));
-        return res;
-      }).catch(() => caches.match('./index.html'))
-    );
+  if (req.mode === 'navigate') {              // red primero, portada en caché si no hay conexión
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('index.html', c)); return r; })
+      .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
     return;
   }
-
-  // Static files: cache first, refresh in background
-  e.respondWith(
-    caches.match(req).then(hit => {
-      const net = fetch(req).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
+  e.respondWith(caches.match(req).then(hit => {   // caché primero + actualización en segundo plano
+    const net = fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; }).catch(() => hit);
+    return hit || net;
+  }));
 });
