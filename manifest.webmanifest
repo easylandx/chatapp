@@ -1,7 +1,7 @@
 {
   "name": "ChatApp. The new way to chat.",
   "short_name": "ChatApp",
-  "description": "Video and text chat in your browser: private rooms, AI chat, challenges and a summary of your conversation. No sign-up, nothing to install.",
+  "description": "Video and text chat in your browser: private rooms, AI chat, challenges and a summary of your conversation.",
   "id": "/chatapp/",
   "start_url": "/chatapp/?source=pwa",
   "scope": "/chatapp/",

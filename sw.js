@@ -1,5 +1,5 @@
 /* ChatApp service worker: abre al instante y sin conexión (portada e iconos). */
-const VERSION = 'chatapp-v13';
+const VERSION = 'chatapp-v14';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.ico', 'favicon-16.png', 'favicon-32.png',
   'icon-192.png', 'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png', 'og-image.png'];
 
